@@ -67,6 +67,16 @@ export const VOICE_APP_MAP: Record<string, string> = {
 function pickFemaleVoice(): SpeechSynthesisVoice | null {
   const voices = window.speechSynthesis.getVoices();
   if (!voices.length) return null;
+  
+  // PRIORITY 1: Indian English voices (en-IN)
+  const indianFemale = voices.find(v => v.lang === 'en-IN' && /female|woman|female|girl/i.test(v.name));
+  if (indianFemale) return indianFemale;
+  
+  // PRIORITY 2: Any en-IN voice
+  const anyIndian = voices.find(v => v.lang === 'en-IN');
+  if (anyIndian) return anyIndian;
+  
+  // PRIORITY 3: International English females
   const priority = [
     'Google US English',
     'Microsoft Jenny Online (Natural) - English (United States)',
@@ -88,6 +98,16 @@ function pickFemaleVoice(): SpeechSynthesisVoice | null {
 function pickMaleVoice(): SpeechSynthesisVoice | null {
   const voices = window.speechSynthesis.getVoices();
   if (!voices.length) return null;
+  
+  // PRIORITY 1: Indian English voices (en-IN)
+  const indianMale = voices.find(v => v.lang === 'en-IN' && /male|man|boy/i.test(v.name));
+  if (indianMale) return indianMale;
+  
+  // PRIORITY 2: Any en-IN voice
+  const anyIndian = voices.find(v => v.lang === 'en-IN');
+  if (anyIndian) return anyIndian;
+  
+  // PRIORITY 3: International English males
   const priority = [
     'Google UK English Male',
     'Microsoft James Online (Natural) - English (United Kingdom)',
@@ -482,7 +502,6 @@ export function createAuraService(cb: AuraServiceCallbacks): AuraServiceHandle {
   let recognition: any = null;
   let running          = false;
   let wakeTimer:    ReturnType<typeof setTimeout> | null = null;
-  let aiDebounce:   ReturnType<typeof setTimeout> | null = null;
   let commandBuffer = '';
   let pauseTimer:   ReturnType<typeof setTimeout> | null = null;
 
@@ -533,14 +552,12 @@ export function createAuraService(cb: AuraServiceCallbacks): AuraServiceHandle {
       return;
     }
 
-    // LLM brain: call Gemini via API server
+    // LLM brain: call Gemini via API server (NO artificial delay — instant dispatch)
     say('On it.');
-    if (aiDebounce) clearTimeout(aiDebounce);
-    aiDebounce = setTimeout(async () => {
-      const cmd = await queryGeminiBrain(clean, localHistory);
-      localHistory.push({ id: (Date.now() + 1).toString(), role: 'assistant', text: cmd.reply });
-      executeCommand(cmd, cb, say, setWakeActiveLocal, () => {});
-    }, 350);
+    // Fire the LLM request immediately with zero setTimeout delay
+    const cmd = await queryGeminiBrain(clean, localHistory);
+    localHistory.push({ id: (Date.now() + 1).toString(), role: 'assistant', text: cmd.reply });
+    executeCommand(cmd, cb, say, setWakeActiveLocal, () => {});
   }
 
   // ── Wake trigger ───────────────────────────────────────────────────────────

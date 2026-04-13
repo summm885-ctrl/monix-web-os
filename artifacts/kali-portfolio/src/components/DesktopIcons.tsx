@@ -595,10 +595,27 @@ export default function DesktopIcons({
 }: DesktopIconsProps) {
   return (
     <div
-      className="absolute flex flex-row z-10 font-sans"
-      style={{ top: 40, left: 10, gap: 4, alignItems: "flex-start" }}
+      className="font-sans"
+      style={{
+        position: "fixed",
+        top: 40,
+        left: 10,
+        width: "auto",
+        height: "auto",
+        zIndex: 10,
+        display: "grid",
+        gridTemplateColumns: "auto auto",
+        gap: 4,
+        pointerEvents: "auto",
+        contain: "layout style paint",
+      }}
     >
-      <div style={{ display: "flex", flexDirection: "column", gap: 2 }}>
+      <div style={{
+        display: "flex",
+        flexDirection: "column",
+        gap: 2,
+        contain: "content",
+      }}>
         {ICONS_COL1.map((item) => (
           <IconItem
             key={item.id}
@@ -611,7 +628,12 @@ export default function DesktopIcons({
           />
         ))}
       </div>
-      <div style={{ display: "flex", flexDirection: "column", gap: 2 }}>
+      <div style={{
+        display: "flex",
+        flexDirection: "column",
+        gap: 2,
+        contain: "content",
+      }}>
         {ICONS_COL2.map((item) => (
           <IconItem
             key={item.id}
