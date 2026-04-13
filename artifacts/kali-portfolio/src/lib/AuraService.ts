@@ -60,7 +60,8 @@ export const VOICE_APP_MAP: Record<string, string> = {
   'secure comm': 'securecomm', securecomm: 'securecomm',
   aura: 'aura',
   threatmap: 'threatmap', 'threat map': 'threatmap',
-  codepad: 'codepad', notepad: 'codepad',
+  codepad: 'codepad', 
+  notepad: 'notepad',
 };
 
 // ─── Voice pickers ────────────────────────────────────────────────────────────
@@ -400,7 +401,7 @@ function fastParseCommand(lower: string): GeminiCommand | null {
   }
 
   // ── Tanglish direct: "X-ah open" / "X open" without verb suffix ───────────
-  const tanglishNoVerb = lower.match(/^(browser|terminal|files|github|settings|chess|aura|sentinel|cyberchef|codestudio|cykrypt|taskmanager|securecomm|dossier|trash|threatmap|codepad|portfolio)\s*(?:ah|la|da)?\s*(?:open|tirappu|kaatu)?$/i);
+  const tanglishNoVerb = lower.match(/^(browser|terminal|files|github|settings|chess|aura|sentinel|cyberchef|codestudio|cykrypt|taskmanager|securecomm|dossier|trash|threatmap|codepad|notepad|portfolio)\s*(?:ah|la|da)?\s*(?:open|tirappu|kaatu)?$/i);
   if (tanglishNoVerb) {
     const key = tanglishNoVerb[1].toLowerCase();
     const id  = VOICE_APP_MAP[key];

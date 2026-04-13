@@ -22,10 +22,13 @@ import ThreatMapApp from "./ThreatMapApp";
 import CodePadApp from "./CodePadApp";
 import SecureCommApp from "./SecureCommApp";
 import DossierApp from "./DossierApp";
+import NotepadApp from "./NotepadApp";
+import ProactiveNotification from "./ProactiveNotification";
 import RightClickMenu from "./RightClickMenu";
 import { playClickSound, playCloseSound } from "@/utils/SoundEngine";
 import MediaViewerApp, { type MediaType } from "./MediaViewerApp";
 import { useOSStore } from "@/lib/store";
+import { createProactiveMonitor, type ProactiveMonitorHandle } from "@/lib/ProactiveMonitor";
 import AuraBall from "@/components/ui/AuraBall";
 
 // ── Process info registry ─────────────────────────────────────────────────────
@@ -48,6 +51,7 @@ const PROCESS_INFO: Record<string, { name: string; icon: string }> = {
   settings:        { name: "Settings",         icon: "⚙️" },
   threatmap:       { name: "Threat Map",       icon: "🗺️" },
   codepad:         { name: "CodePad",          icon: "📝" },
+  notepad:         { name: "Notepad",          icon: "📄" },
   securecomm:      { name: "MONIX-COMM",       icon: "📞" },
   dossier:         { name: "Classified Dossier", icon: "🗃️" },
 };
@@ -82,6 +86,7 @@ const WINDOW_LABELS: Record<string, string> = {
   settings:        "Settings",
   threatmap:       "Live Cyber Threat Map",
   codepad:         "CodePad",
+  notepad:         "Notepad",
   securecomm:      "MONIX-COMM — Secure Channel",
   dossier:         "Classified Dossier — MONIX Intel Bureau",
 };
@@ -127,6 +132,7 @@ export default function Desktop() {
   // Stable refs so callbacks never close over stale state
   const handleCloseWindowRef = useRef<(id: string) => void>(() => {});
   const handleOpenWindowRef  = useRef<(id: string) => void>(() => {});
+  const proactiveMonitorRef = useRef<ProactiveMonitorHandle | null>(null);
 
   // Preload the static VFS once on desktop mount (synchronous — zero UI delay)
   useEffect(() => {
@@ -163,6 +169,31 @@ export default function Desktop() {
     };
     document.addEventListener("keydown", handleKeyDown);
     return () => document.removeEventListener("keydown", handleKeyDown);
+  }, []);
+
+  // ── Proactive Intelligence: Monitor window count and suggest cleanup ────────
+  useEffect(() => {
+    // Create monitor with dummy callbacks (we only use reportWindowCount)
+    const monitor = createProactiveMonitor({
+      isArmed: () => true,
+      isWakeActive: () => false,
+      isMuted: () => false,
+      getVoicePreference: () => 'female',
+      setArmed: () => {},
+      setWakeActive: () => {},
+      setHearingSound: () => {},
+      setVoicePreference: () => {},
+      addMessage: () => {},
+      clearMessages: () => {},
+      openWindow: () => {},
+    });
+
+    proactiveMonitorRef.current = monitor;
+    monitor.start();
+
+    return () => {
+      monitor.stop();
+    };
   }, []);
 
   // ── Register openWindow callback with the store (for AURA voice commands) ──
@@ -251,6 +282,13 @@ export default function Desktop() {
   // Keep refs in sync so callbacks are never stale
   handleCloseWindowRef.current = handleCloseWindow;
   handleOpenWindowRef.current  = handleOpenWindow;
+
+  // Monitor window count for proactive intelligence
+  useEffect(() => {
+    if (proactiveMonitorRef.current) {
+      proactiveMonitorRef.current.reportWindowCount(windows.length);
+    }
+  }, [windows.length]);
 
   const handleMinimizeWindow = (id: string) => {
     setWindows((prev) => prev.map((w) => (w.id === id ? { ...w, minimized: true } : w)));
@@ -360,6 +398,7 @@ export default function Desktop() {
       mediaviewer:     { x: window.innerWidth / 2 - 410, y: window.innerHeight / 2 - 280 },
       threatmap:       { x: window.innerWidth / 2 - 450, y: window.innerHeight / 2 - 280 },
       codepad:         { x: window.innerWidth / 2 - 410, y: window.innerHeight / 2 - 270 },
+      notepad:         { x: window.innerWidth / 2 - 360, y: window.innerHeight / 2 - 260 },
       securecomm:      { x: window.innerWidth / 2 - 500, y: window.innerHeight / 2 - 310 },
       dossier:         { x: window.innerWidth / 2 - 380, y: window.innerHeight / 2 - 280 },
     };
@@ -710,6 +749,14 @@ export default function Desktop() {
           />
         )}
 
+        {getWin("notepad") && !getWin("notepad")!.minimized && (
+          <NotepadApp
+            windowId="notepad"
+            onClose={() => handleCloseWindow("notepad")}
+            onFocus={() => bringToFront("notepad")}
+          />
+        )}
+
         {getWin("securecomm") && !getWin("securecomm")!.minimized && (
           <SecureCommApp
             key="securecomm"
@@ -816,6 +863,9 @@ export default function Desktop() {
       </AnimatePresence>
 
       </main>
+
+      {/* Proactive Intelligence Notification */}
+      <ProactiveNotification />
 
       <footer className="h-12 shrink-0 z-[9999]">
         <TopPanel
